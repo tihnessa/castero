@@ -79,11 +79,14 @@ def datetime_from_rfc822(date) -> datetime:
     https://validator.w3.org/feed/docs/error/InvalidRFC2822Date.html
 
     :param date string for the date/time in RFC822 format
-    :returns datetime: a matching datetime object, or -1
+    :returns datetime: the date in UTC (assumed for missing offsets), or -1
     """
     try:
-        return parsedate_to_datetime(date).replace(tzinfo=pytz.UTC)
-    except (TypeError, ValueError):
+        parsed = parsedate_to_datetime(date)
+        if parsed.tzinfo is None:
+            return parsed.replace(tzinfo=pytz.UTC)
+        return parsed.astimezone(pytz.UTC)
+    except (TypeError, ValueError, OverflowError):
         return -1
 
 

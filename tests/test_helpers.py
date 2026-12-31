@@ -1,3 +1,7 @@
+from datetime import datetime
+
+import pytz
+
 from castero import helpers
 
 
@@ -68,6 +72,27 @@ def test_sanitize_path_many():
     path = "!@#$%^&*()=+`~<>?/" ";:"
     result = helpers.sanitize_path(path)
     assert result == "_" * len(path)
+
+
+def test_datetime_from_rfc822_orders_episodes_by_instant():
+    east = helpers.datetime_from_rfc822("Tue, 03 Nov 2026 10:00:00 +0200")
+    utc = helpers.datetime_from_rfc822("Tue, 03 Nov 2026 09:00:00 +0000")
+    west = helpers.datetime_from_rfc822("Tue, 03 Nov 2026 05:00:00 -0500")
+
+    assert east == datetime(2026, 11, 3, 8, tzinfo=pytz.UTC)
+    assert west == datetime(2026, 11, 3, 10, tzinfo=pytz.UTC)
+    assert east.tzinfo == west.tzinfo == pytz.UTC
+    assert east < utc < west
+
+
+def test_datetime_from_rfc822_assumes_utc_without_offset():
+    result = helpers.datetime_from_rfc822("Tue, 03 Nov 2026 10:00:00")
+    assert result == datetime(2026, 11, 3, 10, tzinfo=pytz.UTC)
+
+
+def test_datetime_from_rfc822_out_of_range_after_conversion():
+    result = helpers.datetime_from_rfc822("Fri, 31 Dec 9999 23:00:00 -0200")
+    assert result == -1
 
 
 def test_seconds_to_time():
